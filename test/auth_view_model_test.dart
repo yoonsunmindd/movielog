@@ -199,7 +199,7 @@ void main() {
 
     completer.complete(
       Response(
-        requestOptions: RequestOptions(path: '/v7/auth/login'),
+        requestOptions: RequestOptions(path: '/v8/auth/login'),
         statusCode: 200,
         data: {
           'isSuccess': true,

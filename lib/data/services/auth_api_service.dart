@@ -9,12 +9,12 @@ class AuthApiService {
 
   Future<LoginResult> login(LoginRequest request) async {
     final response = await _dio.post(
-      '/v7/auth/login',
+      '/v8/auth/login',
       data: request.toJson(),
     );
     final parsed = CommonResponse.fromJson(
       response.data as Map<String, dynamic>,
-      LoginResult.fromJson,
+      (value) => LoginResult.fromJson(value as Map<String, dynamic>),
     );
     final result = parsed.result;
     if (result == null) {

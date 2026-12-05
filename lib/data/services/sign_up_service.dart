@@ -29,7 +29,7 @@ class SignUpService {
     final response = await _dio.post('/v6/members', data: request.toJson());
     return CommonResponse.fromJson(
       response.data as Map<String, dynamic>,
-      SignUpResult.fromJson,
+      (value) => SignUpResult.fromJson(value as Map<String, dynamic>),
     );
   }
 }

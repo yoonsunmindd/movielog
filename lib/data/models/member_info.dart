@@ -30,7 +30,10 @@ class MemberInfo {
 }
 
 MemberInfo parseMemberInfo(Map<String, dynamic> json) {
-  final response = CommonResponse.fromJson(json, MemberInfo.fromJson);
+  final response = CommonResponse.fromJson(
+    json,
+    (value) => MemberInfo.fromJson(value as Map<String, dynamic>),
+  );
   final result = response.result;
   if (result == null) {
     throw StateError('내 정보 응답에 result가 없습니다.');

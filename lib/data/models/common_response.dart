@@ -12,18 +12,18 @@ class CommonResponse<T> {
     this.result,
   });
 
+  /// result가 객체(Map)일 수도, 배열(List)일 수도 있어서(즐겨찾기 목록 등)
+  /// fromJsonT에는 원본 그대로 넘기고 호출부가 알맞게 캐스팅한다.
   factory CommonResponse.fromJson(
     Map<String, dynamic> json,
-    T Function(Map<String, dynamic>) fromJsonT,
+    T Function(Object?) fromJsonT,
   ) {
     final rawResult = json['result'];
     return CommonResponse<T>(
       isSuccess: json['isSuccess'] as bool,
       code: json['code'] as String,
       message: json['message'] as String,
-      result: rawResult == null
-          ? null
-          : fromJsonT(rawResult as Map<String, dynamic>),
+      result: rawResult == null ? null : fromJsonT(rawResult),
     );
   }
 }

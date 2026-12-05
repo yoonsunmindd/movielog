@@ -7,9 +7,21 @@ final Uri _movieLogUri = Uri.parse(movieLogBaseUrl);
 bool _isProtectedMovieLogPath(RequestOptions options) {
   if (options.uri.host != _movieLogUri.host) return false;
   final path = options.uri.path;
-  return path == '/v7/members/me' ||
-      path == '/v7/ratings' ||
-      path.startsWith('/v7/ratings/');
+  final method = options.method.toUpperCase();
+
+  final w8Protected = path == '/v8/members/me' ||
+      path == '/v8/ratings' ||
+      path.startsWith('/v8/ratings/');
+
+  // 즐겨찾기: 등록(POST)·목록(GET) / 여부 조회(GET)·해제(DELETE)
+  final favorites = (path == '/v8/favorites' &&
+          (method == 'GET' || method == 'POST')) ||
+      (RegExp(r'^/v8/favorites/[1-9]\d*$').hasMatch(path) &&
+          (method == 'GET' || method == 'DELETE'));
+  // 영화 기록 저장(Challenge에서만 사용)
+  final movieRecord = path == '/v8/movie-records' && method == 'POST';
+
+  return w8Protected || favorites || movieRecord;
 }
 
 /// MovieLog 보호 경로(호스트+path)에만 저장된 accessToken을 Bearer로 붙인다.
