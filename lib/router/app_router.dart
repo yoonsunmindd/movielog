@@ -1,25 +1,32 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import '../core/session/session_guard.dart';
 import '../data/models/tmdb_movie_dto.dart';
+import '../data/services/favorite_api_service.dart';
 import '../data/services/member_api_service.dart';
 import '../data/services/rating_api_service.dart';
 import '../data/services/sign_up_service.dart';
 import '../data/services/tmdb_movie_service.dart';
 import '../screens/edit_profile_screen.dart';
+import '../screens/favorites_screen.dart';
 import '../screens/splash_screen.dart';
 import '../screens/login_screen.dart';
 import '../screens/sign_up_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/movie_list_screen.dart';
 import '../screens/movie_detail_loader.dart';
+import '../screens/movie_search_screen.dart';
 import '../screens/my_ratings_screen.dart';
 import '../screens/profile_screen.dart';
 import '../view_models/auth_view_model.dart';
 import '../view_models/edit_profile_view_model.dart';
+import '../view_models/favorite_detail_view_model.dart';
+import '../view_models/favorites_view_model.dart';
 import '../view_models/movie_home_view_model.dart';
 import '../view_models/movie_list_view_model.dart';
 import '../view_models/my_ratings_view_model.dart';
+import '../view_models/paged_movies_view_model.dart';
 import '../view_models/session_ratings_store.dart';
 import '../view_models/sign_up_view_model.dart';
 
@@ -80,24 +87,68 @@ class AppRouter {
         ),
         GoRoute(
           path: '/movies',
-          builder: (context, state) =>
+          builder: (context, state) => MultiProvider(
+            providers: [
               ChangeNotifierProvider<MovieListViewModel>(
                 create: (context) =>
                     MovieListViewModel(context.read<TmdbMovieService>())
-                      ..loadInitial(),
-                child: const MovieListScreen(),
+                      ..loadGenres(),
               ),
+              ChangeNotifierProvider<PagedMoviesViewModel>(
+                create: (context) =>
+                    PagedMoviesViewModel(tmdbApi: context.read<TmdbMovieService>())
+                      ..loadInitial(),
+              ),
+            ],
+            child: const MovieListScreen(),
+          ),
           routes: [
+            // 정적인 search를 동적인 :movieId보다 먼저 등록한다. 순서가 바뀌면
+            // "search"가 영화 id로 해석된다.
+            GoRoute(
+              path: 'search',
+              parentNavigatorKey: rootNavigatorKey,
+              builder: (context, state) => ChangeNotifierProvider(
+                create: (context) => PagedMoviesViewModel(
+                  tmdbApi: context.read<TmdbMovieService>(),
+                ),
+                child: MovieSearchScreen(
+                  onOpenMovie: (movie) async {
+                    await context.push('/movies/${movie.id}', extra: movie);
+                  },
+                ),
+              ),
+            ),
             GoRoute(
               path: ':movieId',
+              parentNavigatorKey: rootNavigatorKey,
               builder: (context, state) {
                 final movieId = int.tryParse(
                   state.pathParameters['movieId'] ?? '',
                 );
                 if (movieId == null) return const MovieDetailInvalidIdScreen();
-                return MovieDetailLoader(
-                  movieId: movieId,
-                  initialMovie: state.extra as TmdbMovieDto?,
+
+                final member = context.watch<AuthViewModel>().member;
+                final guard = context.read<SessionGuard>();
+                // 내 정보가 준비되고 현재 세션과 일치할 때까지 로딩을 보여준다.
+                if (member == null || guard.accountId != member.email) {
+                  return const MovieDetailSessionGate();
+                }
+
+                return ChangeNotifierProvider<FavoriteDetailViewModel>(
+                  // 계정이나 세션이 바뀌면 이전 사용자의 즐겨찾기 상태를 버리고 새로 만든다.
+                  key: ValueKey('${member.email}:${guard.generation}'),
+                  create: (context) => FavoriteDetailViewModel(
+                    movieId: movieId,
+                    favoriteApi: context.read<FavoriteApiService>(),
+                    sessionGuard: guard,
+                    accountId: member.email,
+                    authViewModel: context.read<AuthViewModel>(),
+                  ),
+                  child: MovieDetailLoader(
+                    movieId: movieId,
+                    initialMovie: state.extra as TmdbMovieDto?,
+                  ),
                 );
               },
             ),
@@ -120,6 +171,39 @@ class AppRouter {
                     )..load(),
                     child: const MyRatingsScreen(),
                   ),
+            ),
+            GoRoute(
+              path: 'favorites',
+              parentNavigatorKey: rootNavigatorKey,
+              builder: (context, state) {
+                final auth = context.watch<AuthViewModel>();
+                final member = auth.member;
+                if (member == null) {
+                  return FavoritesMemberGate(
+                    isLoading: auth.memberStatus == MemberLoadStatus.loading,
+                    onRetry: () => auth.loadMember(force: true),
+                  );
+                }
+                final guard = context.read<SessionGuard>();
+                if (guard.accountId != member.email) {
+                  return const FavoritesSessionGate();
+                }
+                return ChangeNotifierProvider<FavoritesViewModel>(
+                  key: ValueKey('${member.email}:${guard.generation}'),
+                  create: (context) => FavoritesViewModel(
+                    favoriteApi: context.read<FavoriteApiService>(),
+                    tmdbApi: context.read<TmdbMovieService>(),
+                    sessionGuard: guard,
+                    accountId: member.email,
+                    authViewModel: context.read<AuthViewModel>(),
+                  ),
+                  child: FavoritesScreen(
+                    onOpenMovie: (movie) async {
+                      await context.push('/movies/${movie.id}', extra: movie);
+                    },
+                  ),
+                );
+              },
             ),
             GoRoute(
               path: 'profile/edit',

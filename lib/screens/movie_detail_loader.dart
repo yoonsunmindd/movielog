@@ -84,3 +84,16 @@ class MovieDetailInvalidIdScreen extends StatelessWidget {
     );
   }
 }
+
+/// 내 정보(member)가 아직 준비되지 않았거나 세션이 막 바뀐 사이에 보여주는 화면.
+/// FavoriteDetailViewModel은 member.email이 있어야 만들 수 있다.
+class MovieDetailSessionGate extends StatelessWidget {
+  const MovieDetailSessionGate({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      body: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+    );
+  }
+}

@@ -8,6 +8,7 @@ import 'core/session/auth_session_bridge.dart';
 import 'core/session/session_guard.dart';
 import 'core/storage/token_storage.dart';
 import 'data/services/auth_api_service.dart';
+import 'data/services/favorite_api_service.dart';
 import 'data/services/member_api_service.dart';
 import 'data/services/rating_api_service.dart';
 import 'data/services/sign_up_service.dart';
@@ -49,6 +50,9 @@ class MovieLogApp extends StatelessWidget {
         ),
         Provider<MemberApiService>(
           create: (_) => MemberApiService(authMovieLogDio),
+        ),
+        Provider<FavoriteApiService>(
+          create: (_) => FavoriteApiService(authMovieLogDio),
         ),
         ChangeNotifierProvider<SessionRatingsStore>(
           create: (_) => SessionRatingsStore(),

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_colors.dart';
+import '../view_models/favorite_detail_view_model.dart';
 import '../view_models/movie_detail_view_model.dart';
+import '../widgets/favorite_button.dart';
 import '../widgets/rating_dialog.dart';
 import '../widgets/tmdb_poster_image.dart';
 
@@ -14,13 +16,12 @@ class MovieDetailScreen extends StatefulWidget {
 }
 
 class _MovieDetailScreenState extends State<MovieDetailScreen> {
-  bool _isFavorite = false;
-
-  void _toggleFavorite() {
-    setState(() => _isFavorite = !_isFavorite);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(_isFavorite ? '즐겨찾기에 추가했어요' : '즐겨찾기에서 삭제했어요')),
-    );
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<FavoriteDetailViewModel>().load();
+    });
   }
 
   Future<void> _openRatingDialog(MovieDetailViewModel viewModel) async {
@@ -88,16 +89,29 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(movie.title, style: textTheme.titleLarge),
-                  if (year != null) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      year,
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: AppColors.textTertiary,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(movie.title, style: textTheme.titleLarge),
+                            if (year != null) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                year,
+                                style: textTheme.bodyMedium?.copyWith(
+                                  color: AppColors.textTertiary,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                      const FavoriteButton(),
+                    ],
+                  ),
                   const SizedBox(height: 12),
                   Row(
                     children: [
@@ -143,56 +157,49 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                     ),
                   ),
                 ),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _toggleFavorite,
-                      icon: SvgPicture.asset(
-                        'assets/icons/bookmark.svg',
-                        width: 18,
-                        height: 18,
-                        colorFilter: ColorFilter.mode(
-                          _isFavorite ? AppColors.primary : AppColors.textTertiary,
-                          BlendMode.srcIn,
-                        ),
-                      ),
-                      label: Text(_isFavorite ? '즐겨찾기 완료' : '즐겨찾기'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: _isFavorite
-                            ? AppColors.primary
-                            : AppColors.textPrimary,
-                        side: BorderSide(
-                          color: _isFavorite ? AppColors.primary : AppColors.border,
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: viewModel.canRate
+                      ? () => _openRatingDialog(viewModel)
+                      : null,
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  label: const Text('평점 남기기'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    disabledBackgroundColor: AppColors.border,
+                    disabledForegroundColor: AppColors.textTertiary,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: viewModel.canRate
-                          ? () => _openRatingDialog(viewModel)
-                          : null,
-                      icon: const Icon(Icons.edit_outlined, size: 18),
-                      label: const Text('평점 남기기'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
-                        disabledBackgroundColor: AppColors.border,
-                        disabledForegroundColor: AppColors.textTertiary,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                ),
+              ),
+              Consumer<FavoriteDetailViewModel>(
+                builder: (context, favoriteVm, _) {
+                  final message = favoriteVm.errorMessage;
+                  if (message == null) return const SizedBox.shrink();
+                  return Container(
+                    margin: const EdgeInsets.only(top: 8),
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.errorRed.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      message,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: AppColors.errorRed,
                       ),
                     ),
-                  ),
-                ],
+                  );
+                },
               ),
             ],
           ),
