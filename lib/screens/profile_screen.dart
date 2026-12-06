@@ -20,6 +20,12 @@ class ProfileScreen extends StatelessWidget {
       appBar: MovieLogAppBar(
         title: '내 프로필',
         actions: [
+          IconButton(
+            tooltip: '앱 정보',
+            color: AppColors.primary,
+            icon: const Icon(Icons.info_outline),
+            onPressed: () => context.push('/my/about'),
+          ),
           TextButton(
             onPressed: () => context.read<AuthViewModel>().logout(),
             child: const Text('로그아웃'),
