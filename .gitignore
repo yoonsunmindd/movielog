@@ -49,3 +49,8 @@ app.*.map.json
 
 # Environment variables (secrets)
 .env
+
+# Android release signing (secrets)
+android/key.properties
+*.jks
+*.keystore
